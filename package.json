@@ -1,0 +1,24 @@
+{
+  "name": "hono-todo",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --config wrangler.jsonc",
+    "dev:client": "vite",
+    "build": "bun run build:client",
+    "build:client": "vite build",
+    "start": "wrangler dev --config wrangler.jsonc --local"
+  },
+  "dependencies": {
+    "@hono/mcp": "^0.1.4",
+    "@modelcontextprotocol/sdk": "1.20.0",
+    "hono": "^4.9.11",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "24.7.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.6.3",
+    "vite": "7.1.9",
+    "wrangler": "4.42.2"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hono-todo",
+  "compatibility_date": "2025-08-03",
+  "main": "./src/server.tsx",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  "build": {
+    "command": "bun run build:client"
+  }
+}

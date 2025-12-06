@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.todo-widget {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  width: 100%;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: canvas;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent 88%);
+  box-sizing: border-box;
+}
+
+.todo-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.todo-title-text {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.todo-subtitle {
+  margin: 0;
+  font-size: 0.95rem;
+  color: color-mix(in srgb, currentColor 55%, transparent 45%);
+}
+
+.todo-guidance {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent 90%);
+  background: color-mix(in srgb, canvas 96%, currentColor 4%);
+}
+
+.todo-guidance__text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.todo-quick-action {
+  justify-self: start;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, accent-color 60%, transparent 40%);
+  background: color-mix(in srgb, accent-color 65%, canvas 35%);
+  color: canvas;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.todo-quick-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+[data-status] {
+  min-height: 1.2rem;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, currentColor 70%, transparent 30%);
+}
+
+[data-todo-list] {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+}
+
+.todo-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  width: 100%;
+  background: color-mix(in srgb, canvas 97%, currentColor 3%);
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent 90%);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+.todo-label:hover {
+  background: color-mix(in srgb, canvas 94%, currentColor 6%);
+  border-color: color-mix(in srgb, currentColor 16%, transparent 84%);
+}
+
+.todo-checkbox {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: color-mix(in srgb, accent-color 70%, currentColor 30%);
+}
+
+.todo-title {
+  flex: 1;
+  font-size: 1rem;
+}
+
+.todo-title--completed {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.todo-empty {
+  text-align: center;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, canvas 97%, currentColor 3%);
+  color: color-mix(in srgb, currentColor 60%, transparent 40%);
+}
