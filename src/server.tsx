@@ -1,28 +1,10 @@
 import { Hono } from 'hono';
 import { StreamableHTTPTransport } from '@hono/mcp';
-import {
-    CallToolRequestSchema,
-    ListResourceTemplatesRequestSchema,
-    ListResourcesRequestSchema,
-    ListToolsRequestSchema,
-    ReadResourceRequestSchema,
-    type CallToolRequest,
-    type ListResourceTemplatesRequest,
-    type ListResourcesRequest,
-    type ListToolsRequest,
-    type ReadResourceRequest,
-    type Resource,
-    type ResourceTemplate,
-    type Tool,
-} from '@modelcontextprotocol/sdk/types.js';
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
 import { loadAssetMap, type AssetBindings } from './server/assets.js';
 import { renderWidgetHtml } from './server/widget.js';
-import {
-    InMemoryTodoStore,
-    addTodoSchema,
-    toggleTodoSchema,
-} from './server/store.js';
+import { InMemoryTodoStore } from './server/store.js';
 
 const todoStore = new InMemoryTodoStore();
 
@@ -31,187 +13,138 @@ async function renderWidget(assetBindings?: AssetBindings): Promise<string> {
     return renderWidgetHtml(assets);
 }
 
-function widgetMeta() {
-    return {
-        'openai/outputTemplate': 'ui://widget/todo-list.html',
-        'openai/toolInvocation/invoking': 'Rendering todo list…',
-        'openai/toolInvocation/invoked': 'Todo list ready',
-        'openai/widgetAccessible': true,
-        'openai/resultCanProduceWidget': true,
-    } as const;
-}
+function createTodoServer(assetBindings?: AssetBindings): McpServer {
+    const server = new McpServer({
+        name: 'hono-todo',
+        version: '0.1.0',
+    });
 
-function createTodoServer(assetBindings?: AssetBindings): Server {
-    const server = new Server(
-        { name: 'hono-todo', version: '0.1.0' },
+    // Register the todo list widget resource
+    server.registerResource(
+        'todo-list-widget',
+        'ui://widget/todo-list.html',
         {
-            capabilities: {
-                resources: {},
-                tools: {},
-            },
-        }
-    );
-
-    const resources: Resource[] = [
-        {
-            uri: 'ui://widget/todo-list.html',
-            name: 'Todo List Widget',
+            title: 'Todo List Widget',
             description: 'Interactive todo list powered by hono/jsx',
             mimeType: 'text/html+skybridge',
-            _meta: widgetMeta(),
         },
-    ];
-
-    const resourceTemplates: ResourceTemplate[] = resources.map((resource) => ({
-        uriTemplate: resource.uri,
-        name: resource.name,
-        description: resource.description,
-        mimeType: resource.mimeType,
-        _meta: resource._meta,
-    }));
-
-    const tools: Tool[] = [
-        {
-            name: 'todo-list',
-            description: 'Display the todo list widget',
-            title: 'Show Todo List',
-            inputSchema: {
-                type: 'object',
-                additionalProperties: false,
-            },
-            _meta: widgetMeta(),
-        },
-        {
-            name: 'add-todo',
-            description: 'Add a new todo item',
-            title: 'Add Todo',
-            inputSchema: {
-                type: 'object',
-                properties: {
-                    title: {
-                        type: 'string',
-                        description: 'Todo title',
+        async (uri) => ({
+            contents: [
+                {
+                    uri: uri.href,
+                    mimeType: 'text/html+skybridge',
+                    text: await renderWidget(assetBindings),
+                    _meta: {
+                        'openai/widgetPrefersBorder': true,
                     },
                 },
-                required: ['title'],
-                additionalProperties: false,
-            },
-            _meta: {
-                'openai/toolInvocation/invoking': 'Adding todo…',
-                'openai/toolInvocation/invoked': 'Todo added',
-            },
-        },
-        {
-            name: 'toggle-todo',
-            description: 'Toggle the completion status of a todo item',
-            title: 'Toggle Todo',
-            inputSchema: {
-                type: 'object',
-                properties: {
-                    id: {
-                        type: 'number',
-                        description: 'Todo identifier',
-                    },
-                },
-                required: ['id'],
-                additionalProperties: false,
-            },
-            _meta: {
-                'openai/toolInvocation/invoking': 'Updating todo…',
-                'openai/toolInvocation/invoked': 'Todo updated',
-            },
-        },
-    ];
-
-    server.setRequestHandler(
-        ListResourcesRequestSchema,
-        async (_request: ListResourcesRequest) => ({ resources })
+            ],
+        })
     );
 
-    server.setRequestHandler(
-        ReadResourceRequestSchema,
-        async (request: ReadResourceRequest) => {
-            if (request.params.uri !== 'ui://widget/todo-list.html') {
-                throw new Error(`Unknown resource: ${request.params.uri}`);
-            }
-
+    // Register todo-list tool
+    server.registerTool(
+        'todo-list',
+        {
+            title: 'Show Todo List',
+            description: 'Display the todo list widget',
+            inputSchema: {},
+            _meta: {
+                'openai/outputTemplate': 'ui://widget/todo-list.html',
+                'openai/toolInvocation/invoking': 'Rendering todo list…',
+                'openai/toolInvocation/invoked': 'Todo list ready',
+                'openai/widgetAccessible': true,
+                'openai/resultCanProduceWidget': true,
+            },
+        },
+        async () => {
+            const todos = todoStore.getAll();
             return {
-                contents: [
+                content: [
                     {
-                        uri: 'ui://widget/todo-list.html',
-                        mimeType: 'text/html+skybridge',
-                        text: await renderWidget(assetBindings),
-                        _meta: widgetMeta(),
+                        type: 'text' as const,
+                        text: 'Todo list rendered.',
                     },
                 ],
+                structuredContent: {
+                    todos,
+                },
+                _meta: {
+                    'openai/outputTemplate': 'ui://widget/todo-list.html',
+                    'openai/toolInvocation/invoking': 'Rendering todo list…',
+                    'openai/toolInvocation/invoked': 'Todo list ready',
+                    'openai/widgetAccessible': true,
+                    'openai/resultCanProduceWidget': true,
+                },
             };
         }
     );
 
-    server.setRequestHandler(
-        ListResourceTemplatesRequestSchema,
-        async (_request: ListResourceTemplatesRequest) => ({
-            resourceTemplates,
-        })
+    // Register add-todo tool
+    server.registerTool(
+        'add-todo',
+        {
+            title: 'Add Todo',
+            description: 'Add a new todo item',
+            inputSchema: {
+                title: z.string().min(1).describe('Todo title'),
+            },
+            _meta: {
+                'openai/outputTemplate': 'ui://widget/todo-list.html',
+                'openai/toolInvocation/invoking': 'Adding todo…',
+                'openai/toolInvocation/invoked': 'Todo added',
+                'openai/widgetAccessible': true,
+            },
+        },
+        async ({ title }) => {
+            const todo = todoStore.add(title);
+            return {
+                content: [
+                    {
+                        type: 'text' as const,
+                        text: `Added todo: ${todo.title}`,
+                    },
+                ],
+                structuredContent: todo,
+                _meta: {
+                    'openai/toolInvocation/invoking': 'Adding todo…',
+                    'openai/toolInvocation/invoked': 'Todo added',
+                },
+            };
+        }
     );
 
-    server.setRequestHandler(
-        ListToolsRequestSchema,
-        async (_request: ListToolsRequest) => ({ tools })
-    );
-
-    server.setRequestHandler(
-        CallToolRequestSchema,
-        async (request: CallToolRequest) => {
-            switch (request.params.name) {
-                case 'todo-list': {
-                    const todos = todoStore.getAll();
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: 'Todo list rendered.',
-                            },
-                        ],
-                        structuredContent: {
-                            todos,
-                        },
-                        _meta: widgetMeta(),
-                    };
-                }
-                case 'add-todo': {
-                    const parsed = addTodoSchema.parse(
-                        request.params.arguments ?? {}
-                    );
-                    const todo = todoStore.add(parsed.title);
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: `Added todo: ${todo.title}`,
-                            },
-                        ],
-                        structuredContent: todo,
-                    };
-                }
-                case 'toggle-todo': {
-                    const parsed = toggleTodoSchema.parse(
-                        request.params.arguments ?? {}
-                    );
-                    const todo = todoStore.toggle(parsed.id);
-                    return {
-                        content: [
-                            {
-                                type: 'text',
-                                text: `Toggled todo #${todo.id}`,
-                            },
-                        ],
-                        structuredContent: todo,
-                    };
-                }
-                default:
-                    throw new Error(`Unknown tool: ${request.params.name}`);
-            }
+    // Register toggle-todo tool
+    server.registerTool(
+        'toggle-todo',
+        {
+            title: 'Toggle Todo',
+            description: 'Toggle the completion status of a todo item',
+            inputSchema: {
+                id: z.number().int().positive().describe('Todo identifier'),
+            },
+            _meta: {
+                'openai/outputTemplate': 'ui://widget/todo-list.html',
+                'openai/toolInvocation/invoking': 'Updating todo…',
+                'openai/toolInvocation/invoked': 'Todo updated',
+                'openai/widgetAccessible': true,
+            },
+        },
+        async ({ id }) => {
+            const todo = todoStore.toggle(id);
+            return {
+                content: [
+                    {
+                        type: 'text' as const,
+                        text: `Toggled todo #${todo.id}`,
+                    },
+                ],
+                structuredContent: todo,
+                _meta: {
+                    'openai/toolInvocation/invoking': 'Updating todo…',
+                    'openai/toolInvocation/invoked': 'Todo updated',
+                },
+            };
         }
     );
 

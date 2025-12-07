@@ -33,10 +33,8 @@ export function isTodoListPayload(value: unknown): value is StructuredContent | 
   return record.todos.every((todo) => isTodo(todo));
 }
 
-/** @deprecated isTodoListPayload を使用してください */
 export const isStructuredContent = isTodoListPayload;
 
-/** @deprecated isTodoListPayload を使用してください */
 export const isWidgetState = isTodoListPayload;
 
 export function isSafeArea(value: unknown): value is SafeArea {
